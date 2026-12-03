@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>NEXORA — Mobile Social & Chat (MVP v1.2)</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --surface: #111b21;
+      --card: #182229;
+      --border: #2a3942;
+      --accent: #00a884;
+      --accent-dark: #008069;
+      --blue: #38bdf8;
+      --text: #e9edef;
+      --muted: #8696a0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+    }
+
+    /* Top App Bar */
+    header {
+      background: var(--surface);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.8px; color: var(--text); }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+
+    /* Cards & Inputs */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    input, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.96rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 76px; resize: vertical; }
+
+    button {
+      background: var(--accent);
+      color: #062e24;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-dark); color: #fff; }
+    .btn-ghost {
+      background: #202c33;
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+    .btn-ghost:hover { background: #2a3942; }
+
+    /* Status Strip (WhatsApp Style) */
+    .status-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .status-row::-webkit-scrollbar { display: none; }
+    .status-item {
+      min-width: 78px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .status-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      padding: 2.5px;
+      margin: 0 auto 6px;
+      background: linear-gradient(135deg, #00a884, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .status-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+    .status-label { font-size: 0.75rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Feed & WhatsApp Actions */
+    .post-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .author-box { display: flex; align-items: center; gap: 10px; }
+    .mini-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #202c33; border: 1.5px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--accent);
+    }
+    .author-name { font-weight: 700; font-size: 0.95rem; }
+    .post-meta { font-size: 0.75rem; color: var(--muted); }
+    .post-text { line-height: 1.55; white-space: pre-wrap; margin: 8px 0 12px; font-size: 0.96rem; }
+    .post-img {
+      width: 100%; max-height: 340px; object-fit: cover;
+      border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--border);
+    }
+    .wa-bar {
+      display: flex; justify-content: space-between; gap: 6px;
+      border-top: 1px solid var(--border); padding-top: 10px; flex-wrap: wrap;
+    }
+    .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .chip {
+      background: #202c33; color: #d1d7db; border-radius: 999px;
+      padding: 5px 10px; font-size: 0.78rem; cursor: pointer; border: 1px solid var(--border);
+    }
+    .chip:hover { border-color: var(--accent); }
+
+    /* Chat List & Bubble */
+    .chat-list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border-radius: 12px; background: var(--surface);
+      margin-bottom: 8px; cursor: pointer; border: 1px solid var(--border);
+    }
+    .chat-list-item:hover { border-color: var(--accent); }
+    .chat-box {
+      max-height: 300px; overflow-y: auto; padding: 10px;
+      background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .bubble {
+      max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4;
+    }
+    .bubble.me { align-self: flex-end; background: #005c4b; color: #f8fafc; }
+    .bubble.them { align-self: flex-start; background: #202c33; color: var(--text); }
+    .ticks { font-size: 0.72rem; color: #53bdeb; text-align: right; margin-top: 2px; }
+
+    /* Bottom Navigation (Mobile App Style) */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px;
+      z-index: 25;
+    }
+    .nav-btn {
+      background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 10px; font-size: 0.74rem; font-weight: 600; border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--accent); background: rgba(0, 168, 132, 0.12); }
+    .nav-icon { font-size: 1.15rem; }
+
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      background: #202c33; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 0.84rem; border: 1px solid var(--accent); z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header with NEXORA Logo -->
+  <header>
+    <div class="brand-wrap">
+      <!-- NEXORA Custom SVG Logo -->
+      <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="NEXORA Logo">
+        <rect width="48" height="48" rx="14" fill="#00a884"/>
+        <circle cx="24" cy="24" r="13" stroke="#0b141a" stroke-width="3"/>
+        <path d="M16 30V18L26.5 30V18" stroke="#0b141a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="34" cy="14" r="4" fill="#38bdf8"/>
+      </svg>
+      <div>
+        <div class="brand-name">NEXORA</div>
+        <div class="brand-sub" id="taglineText">Start Free • Build Smart • Grow Globally</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="toggleLang()" id="langBtn">English</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- TAB 1: FEED (Posts + Status Strip) -->
+    <section id="tab-feed">
+      <!-- WhatsApp-style Status Strip -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:0.92rem;" id="statusHeading">நிலை (Status Updates)</strong>
+          <button class="btn-ghost" onclick="openStatusModal()" id="addStatusBtn">+ நிலை சேர்</button>
+        </div>
+        <div class="status-row" id="statusRow"></div>
+      </div>
+
+      <!-- Create Post -->
+      <div class="card">
+        <strong style="display:block; margin-bottom:10px; font-size:0.95rem;" id="createPostHeading">புதிய பதிவு எழுதுங்கள்</strong>
+        <textarea id="postInput" placeholder="உங்கள் அனுபவம், சிந்தனை அல்லது படைப்பைப் பகிருங்கள்..."></textarea>
+        <input id="postImageInput" type="file" accept="image/*" style="padding:8px; font-size:0.84rem;" />
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.78rem; color:var(--muted);" id="postingAsLabel"></span>
+          <button onclick="createPost()" id="publishBtn">பதிவிடுக</button>
+        </div>
+      </div>
+
+      <!-- Posts Feed -->
+      <div id="feedList"></div>
+    </section>
+
+    <!-- TAB 2: WHATSAPP-STYLE CHATS -->
+    <section id="tab-chats" class="hidden">
+      <div class="card">
+        <strong style="display:block; margin-bottom:8px;" id="chatsTitle">விரைவு அரட்டை (Quick Chats)</strong>
+        <div id="chatContacts"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong id="activeChatName">NEXORA Community</strong>
+          <span style="font-size:0.76rem; color:var(--accent);">Online</span>
+        </div>
+        <div class="chat-box" id="chatMessages"></div>
+
+        <!-- WhatsApp Quick Replies -->
+        <div class="quick-chips" style="margin-bottom:10px;">
+          <span class="chip" onclick="sendQuickReply('வணக்கம்! 👋')">வணக்கம்! 👋</span>
+          <span class="chip" onclick="sendQuickReply('அருமையான பணி! 👏')">அருமையான பணி! 👏</span>
+          <span class="chip" onclick="sendQuickReply('இணைந்திருப்போம் 🤝')">இணைந்திருப்போம் 🤝</span>
+        </div>
+
+        <form onsubmit="sendChatMessage(event)" style="display:flex; gap:8px;">
+          <input id="chatInput" type="text" placeholder="செய்தி எழுதுக..." style="margin-bottom:0;" />
+          <button type="submit" id="sendChatBtn">அனுப்பு</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: STATUS VIEWER / CREATOR -->
+    <section id="tab-status" class="hidden">
+      <div class="card">
+        <strong style="display:block; margin-bottom:8px;" id="statusCreateTitle">புதிய நிலை (New Status)</strong>
+        <input id="statusTextInput" type="text" placeholder="இன்றைய சிந்தனை அல்லது நிலை (Status)..." />
+        <button onclick="saveStatus()" id="saveStatusBtn">நிலையை வெளியிடுக</button>
+      </div>
+      <div id="statusFullList"></div>
+    </section>
+
+    <!-- TAB 4: PROFILE -->
+    <section id="tab-profile" class="hidden">
+      <div class="card">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+          <svg width="56" height="56" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="16" fill="#00a884"/>
+            <circle cx="24" cy="24" r="13" stroke="#0b141a" stroke-width="3"/>
+            <path d="M16 30V18L26.5 30V18" stroke="#0b141a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <div style="font-size:1.1rem; font-weight:700;" id="profileNameView">பயனர்</div>
+            <div style="font-size:0.86rem; color:var(--muted);" id="profileBioView">எளிய மனிதர்களின் வாழ்வியலைப் பகிர்வோம்.</div>
+            <div style="font-size:0.78rem; color:var(--accent); margin-top:4px;" id="profileCountView"></div>
+          </div>
+        </div>
+
+        <input id="editNameInput" type="text" placeholder="உங்கள் பெயர் / புனைப்பெயர்" />
+        <input id="editBioInput" type="text" placeholder="உங்களைப் பற்றிய குறிப்பு (Bio)" />
+        <button onclick="updateProfile()" id="saveProfileBtn">சுயவிவரத்தைச் சேமி</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-feed" onclick="switchTab('feed')">
+      <span class="nav-icon">🏠</span>
+      <span id="navFeedLabel">முகப்பு</span>
+    </button>
+    <button class="nav-btn" id="nav-chats" onclick="switchTab('chats')">
+      <span class="nav-icon">💬</span>
+      <span id="navChatsLabel">அரட்டை</span>
+    </button>
+    <button class="nav-btn" id="nav-status" onclick="switchTab('status')">
+      <span class="nav-icon">⭕</span>
+      <span id="navStatusLabel">நிலை</span>
+    </button>
+    <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+      <span class="nav-icon">👤</span>
+      <span id="navProfileLabel">சுயவிவரம்</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const KEYS = {
+      lang: "nexora_v12_lang",
+      profile: "nexora_v12_profile",
+      posts: "nexora_v12_posts",
+      statuses: "nexora_v12_statuses",
+      chats: "nexora_v12_chats"
+    };
+
+    const TEXT = {
+      ta: {
+        langBtn: "English",
+        navFeed: "முகப்பு",
+        navChats: "அரட்டை",
+        navStatus: "நிலை",
+        navProfile: "சுயவிவரம்",
+        statusHeading: "நிலை (Status Updates)",
+        addStatus: "+ நிலை சேர்",
+        createPost: "புதிய பதிவு எழுதுங்கள்",
+        postPlaceholder: "உங்கள் அனுபவம், சிந்தனை அல்லது படைப்பைப் பகிருங்கள்...",
+        publish: "பதிவிடுக",
+        postingAs: (name) => `பதிவிடுபவர்: ${name}`,
+        like: (n) => `👍 விருப்பம் (${n})`,
+        reply: "💬 பதில்",
+        forward: "↪ பகிர்",
+        commentPlaceholder: "பதில் எழுதுக...",
+        send: "அனுப்பு",
+        chatsTitle: "விரைவு அரட்டை (Quick Chats)",
+        chatPlaceholder: "செய்தி எழுதுக...",
+        statusCreateTitle: "புதிய நிலை (New Status)",
+        statusPlaceholder: "இன்றைய சிந்தனை அல்லது நிலை...",
+        saveStatus: "நிலையை வெளியிடுக",
+        saveProfile: "சுயவிவரத்தைச் சேமி",
+        defaultName: "பயனர்",
+        defaultBio: "அன்றாட எளிய மனிதர்களின் அனுபவங்களைப் பகிர்வோம்.",
+        postsCount: (n) => `மொத்தப் பதிவுகள்: ${n}`,
+        copiedToast: "பதிவு நகலெடுக்கப்பட்டது! 📋",
+        savedToast: "சேமிக்கப்பட்டது! ✓"
+      },
+      en: {
+        langBtn: "தமிழ்",
+        navFeed: "Feed",
+        navChats: "Chats",
+        navStatus: "Status",
+        navProfile: "Profile",
+        statusHeading: "Status Updates",
+        addStatus: "+ Add Status",
+        createPost: "Create a Post",
+        postPlaceholder: "Share your story, thought, or creative work...",
+        publish: "Publish",
+        postingAs: (name) => `Posting as: ${name}`,
+        like: (n) => `👍 Like (${n})`,
+        reply: "💬 Reply",
+        forward: "↪ Forward",
+        commentPlaceholder: "Write a reply...",
+        send: "Send",
+        chatsTitle: "Quick Chats",
+        chatPlaceholder: "Type a message...",
+        statusCreateTitle: "New Status",
+        statusPlaceholder: "Today's thought or status...",
+        saveStatus: "Post Status",
+        saveProfile: "Save Profile",
+        defaultName: "User",
+        defaultBio: "Sharing everyday stories and meaningful ideas.",
+        postsCount: (n) => `Total Posts: ${n}`,
+        copiedToast: "Post copied to clipboard! 📋",
+        savedToast: "Saved! ✓"
+      }
+    };
+
+    let lang = localStorage.getItem(KEYS.lang) || "ta";
+    let activeRoom = "NEXORA Community";
+
+    function t() { return TEXT[lang] || TEXT.ta; }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2000);
+    }
+
+    function getProfile() {
+      return JSON.parse(localStorage.getItem(KEYS.profile) || "null") || {
+        name: t().defaultName,
+        bio: t().defaultBio
+      };
+    }
+
+    function updateProfile() {
+      const name = document.getElementById("editNameInput").value.trim() || t().defaultName;
+      const bio = document.getElementById("editBioInput").value.trim() || t().defaultBio;
+      localStorage.setItem(KEYS.profile, JSON.stringify({ name, bio }));
+      showToast(t().savedToast);
+      renderAll();
+    }
+
+    function toggleLang() {
+      lang = lang === "ta" ? "en" : "ta";
+      localStorage.setItem(KEYS.lang, lang);
+      document.documentElement.lang = lang;
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      ["feed", "chats", "status", "profile"].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== tabName);
+        document.getElementById(`nav-${name}`).classList.toggle("active", name === tabName);
+      });
+    }
+
+    function openStatusModal() {
+      switchTab("status");
+      document.getElementById("statusTextInput").focus();
+    }
+
+    function getStatuses() {
+      return JSON.parse(localStorage.getItem(KEYS.statuses) || "null") || [
+        { id: 1, author: "NEXORA", text: "Start Free. Build Smart. Grow Globally 🚀", time: "Today" },
+        { id: 2, author: "Community", text: "உங்கள் சிந்தனைகளைப் பகிரத் தயாரா?", time: "Today" }
+      ];
+    }
+
+    function saveStatus() {
+      const input = document.getElementById("statusTextInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const list = getStatuses();
+      list.unshift({ id: Date.now(), author: getProfile().name, text, time: "Just now" });
+      localStorage.setItem(KEYS.statuses, JSON.stringify(list));
+      input.value = "";
+      showToast(t().savedToast);
+      switchTab("feed");
+      renderStatuses();
+    }
+
+    function renderStatuses() {
+      const list = getStatuses();
+      document.getElementById("statusRow").innerHTML = list.map(s => `
+        <div class="status-item" onclick="switchTab('status')">
+          <div class="status-ring">
+            <div class="status-avatar">${esc(s.author.charAt(0).toUpperCase())}</div>
+          </div>
+          <div class="status-label">${esc(s.author)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("statusFullList").innerHTML = list.map(s => `
+        <div class="card">
+          <div style="font-weight:700; color:var(--accent);">${esc(s.author)}</div>
+          <div style="margin:6px 0; font-size:0.96rem;">${esc(s.text)}</div>
+          <div style="font-size:0.75rem; color:var(--muted);">${esc(s.time)}</div>
+        </div>
+      `).join("");
+    }
+
+    function getPosts() {
+      return JSON.parse(localStorage.getItem(KEYS.posts) || "null") || [
+        {
+          id: 1,
+          author: "NEXORA Team",
+          time: "Today",
+          text: "NEXORA MVP v1.2-க்கு வரவேற்கிறோம்! மொபைல் நட்பு வடிவமைப்பு, நிலை (Status), மற்றும் விரைவு அரட்டை வசதிகள் இணைக்கப்பட்டுள்ளன.",
+          image: "",
+          likes: 3,
+          comments: ["மிகவும் எளிமையாகவும் அழகாகவும் உள்ளது!"]
+        }
+      ];
+    }
+
+    function savePosts(posts) {
+      localStorage.setItem(KEYS.posts, JSON.stringify(posts));
+      renderFeed();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function createPost() {
+      const input = document.getElementById("postInput");
+      const fileInput = document.getElementById("postImageInput");
+      const text = input.value.trim();
+      let image = "";
+      if (fileInput.files && fileInput.files[0]) {
+        image = await fileToBase64(fileInput.files[0]);
+      }
+      if (!text && !image) return;
+
+      const posts = getPosts();
+      posts.unshift({
+        id: Date.now(),
+        author: getProfile().name,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        text,
+        image,
+        likes: 0,
+        comments: []
+      });
+      input.value = "";
+      fileInput.value = "";
+      savePosts(posts);
+      showToast(t().savedToast);
+    }
+
+    function likePost(id) {
+      savePosts(getPosts().map(p => p.id === id ? { ...p, likes: p.likes + 1 } : p));
+    }
+
+    function addReply(e, id) {
+      e.preventDefault();
+      const input = document.getElementById(`reply-${id}`);
+      const val = input.value.trim();
+      if (!val) return;
+      savePosts(getPosts().map(p => p.id === id ? { ...p, comments: [...p.comments, val] } : p));
+      input.value = "";
+    }
+
+    function forwardPost(text) {
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(t().copiedToast);
+    }
+
+    function renderFeed() {
+      const s = t();
+      const posts = getPosts();
+      document.getElementById("profileCountView").textContent = s.postsCount(posts.length);
+
+      document.getElementById("feedList").innerHTML = posts.map(p => `
+        <div class="card">
+          <div class="post-top">
+            <div class="author-box">
+              <div class="mini-avatar">${esc(p.author.charAt(0).toUpperCase())}</div>
+              <div>
+                <div class="author-name">${esc(p.author)}</div>
+                <div class="post-meta">${esc(p.time)} • ✓✓</div>
+              </div>
+            </div>
+          </div>
+          ${p.text ? `<div class="post-text">${esc(p.text)}</div>` : ""}
+          ${p.image ? `<img class="post-img" src="${p.image}" alt="Post attachment" />` : ""}
+          <div class="wa-bar">
+            <button class="btn-ghost" onclick="likePost(${p.id})">${s.like(p.likes)}</button>
+            <button class="btn-ghost" onclick="forwardPost(${JSON.stringify(p.text || "")})">${s.forward}</button>
+          </div>
+          <div style="margin-top:10px;">
+            ${p.comments.map(c => `<div style="font-size:0.86rem; color:#cbd5e1; margin-bottom:4px;">• ${esc(c)}</div>`).join("")}
+            <form onsubmit="addReply(event, ${p.id})" style="display:flex; gap:6px; margin-top:8px;">
+              <input id="reply-${p.id}" type="text" placeholder="${s.commentPlaceholder}" style="margin-bottom:0; padding:8px 10px; font-size:0.86rem;" />
+              <button type="submit" class="btn-ghost">${s.send}</button>
+            </form>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function getChats() {
+      return JSON.parse(localStorage.getItem(KEYS.chats) || "null") || {
+        "NEXORA Community": [
+          { sender: "them", text: "NEXORA அரட்டைக்கு வருக! 👋", time: "Now" }
+        ],
+        "Creators Circle": [
+          { sender: "them", text: "இன்றைய படைப்புகளைப் பகிர்வோம்.", time: "Now" }
+        ]
+      };
+    }
+
+    function selectRoom(room) {
+      activeRoom = room;
+      renderChats();
+    }
+
+    function appendMessage(text) {
+      const chats = getChats();
+      if (!chats[activeRoom]) chats[activeRoom] = [];
+      chats[activeRoom].push({
+        sender: "me",
+        text,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+      localStorage.setItem(KEYS.chats, JSON.stringify(chats));
+      renderChats();
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendMessage(text);
+    }
+
+    function sendQuickReply(msg) {
+      appendMessage(msg);
+    }
+
+    function renderChats() {
+      const chats = getChats();
+      const rooms = Object.keys(chats);
+      document.getElementById("activeChatName").textContent = activeRoom;
+
+      document.getElementById("chatContacts").innerHTML = rooms.map(r => {
+        const last = chats[r][chats[r].length - 1];
+        return `
+          <div class="chat-list-item" onclick="selectRoom(${JSON.stringify(r)})">
+            <div>
+              <div style="font-weight:700; font-size:0.92rem;">${esc(r)}</div>
+              <div style="font-size:0.8rem; color:var(--muted);">${esc(last ? last.text : "")}</div>
+            </div>
+            <span style="font-size:0.75rem; color:var(--accent);">${r === activeRoom ? "Active" : "Open"}</span>
+          </div>
+        `;
+      }).join("");
+
+      const msgs = chats[activeRoom] || [];
+      document.getElementById("chatMessages").innerHTML = msgs.map(m => `
+        <div class="bubble ${m.sender === "me" ? "me" : "them"}">
+          <div>${esc(m.text)}</div>
+          <div class="ticks">${esc(m.time)} ${m.sender === "me" ? "✓✓" : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    function applyTexts() {
+      const s = t();
+      const profile = getProfile();
+      document.getElementById("langBtn").textContent = s.langBtn;
+      document.getElementById("navFeedLabel").textContent = s.navFeed;
+      document.getElementById("navChatsLabel").textContent = s.navChats;
+      document.getElementById("navStatusLabel").textContent = s.navStatus;
+      document.getElementById("navProfileLabel").textContent = s.navProfile;
+      document.getElementById("statusHeading").textContent = s.statusHeading;
+      document.getElementById("addStatusBtn").textContent = s.addStatus;
+      document.getElementById("createPostHeading").textContent = s.createPost;
+      document.getElementById("postInput").placeholder = s.postPlaceholder;
+      document.getElementById("publishBtn").textContent = s.publish;
+      document.getElementById("postingAsLabel").textContent = s.postingAs(profile.name);
+      document.getElementById("chatsTitle").textContent = s.chatsTitle;
+      document.getElementById("chatInput").placeholder = s.chatPlaceholder;
+      document.getElementById("statusCreateTitle").textContent = s.statusCreateTitle;
+      document.getElementById("statusTextInput").placeholder = s.statusPlaceholder;
+      document.getElementById("saveStatusBtn").textContent = s.saveStatus;
+      document.getElementById("saveProfileBtn").textContent = s.saveProfile;
+
+      document.getElementById("profileNameView").textContent = profile.name;
+      document.getElementById("profileBioView").textContent = profile.bio;
+      document.getElementById("editNameInput").value = profile.name;
+      document.getElementById("editBioInput").value = profile.bio;
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      applyTexts();
+      renderStatuses();
+      renderFeed();
+      renderChats();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
